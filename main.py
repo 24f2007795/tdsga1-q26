@@ -26,16 +26,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ---------------- EMBEDDING (Lightweight) ----------------
+# ---------------- LIGHTWEIGHT EMBEDDING ----------------
 
 def generate_embedding(text: str):
     hash_bytes = hashlib.md5(text.encode()).digest()
     return [b / 255 for b in hash_bytes]
 
 def cosine_similarity(vec1, vec2):
-    dot = sum(a*b for a,b in zip(vec1, vec2))
-    norm1 = math.sqrt(sum(a*a for a in vec1))
-    norm2 = math.sqrt(sum(b*b for b in vec2))
+    dot = sum(a * b for a, b in zip(vec1, vec2))
+    norm1 = math.sqrt(sum(a * a for a in vec1))
+    norm2 = math.sqrt(sum(b * b for b in vec2))
     return dot / (norm1 * norm2)
 
 # ---------------- CACHE ----------------
@@ -74,7 +74,7 @@ def evict_lru():
         cache.popitem(last=False)
 
 def simulate_llm(query: str):
-    time.sleep(1.2)  # simulate latency
+    time.sleep(1.2)  # simulate latency for cache miss
     return f"Answer to: {query}"
 
 # ---------------- ROUTES ----------------
@@ -94,7 +94,7 @@ def handle_query(data: dict):
         entry.last_access = time.time()
         cache.move_to_end(key)
         analytics["cacheHits"] += 1
-        latency = int((time.time() - start) * 1000)
+        latency = max(1, int((time.time() - start) * 1000))
 
         return {
             "answer": entry.response,
@@ -116,7 +116,7 @@ def handle_query(data: dict):
             analytics["cacheHits"] += 1
             entry.last_access = time.time()
             cache.move_to_end(cache_key)
-            latency = int((time.time() - start) * 1000)
+            latency = max(1, int((time.time() - start) * 1000))
 
             return {
                 "answer": entry.response,
@@ -133,7 +133,7 @@ def handle_query(data: dict):
     cache[key] = CacheEntry(response, new_embedding)
     evict_lru()
 
-    latency = int((time.time() - start) * 1000)
+    latency = max(1, int((time.time() - start) * 1000))
 
     return {
         "answer": response,
@@ -170,3 +170,4 @@ def get_analytics():
             "TTL expiration"
         ]
     }
+
